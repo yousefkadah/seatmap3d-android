@@ -65,6 +65,24 @@ class BridgeTest {
     val future = (parse(wire("ready", JSONObject().put("eventId", "e").put("lang", "de"))) as BridgeMessage.Ready).ready
     assertNull(future.lang)
     assertEquals("de", future.langCode)
+    // A widget that does not send the mode, venue or layout sells seats.
+    assertEquals(SeatMap3DMode.BOOK, future.mode)
+    assertEquals("", future.venueId)
+    assertEquals("", future.layoutId)
+  }
+
+  @Test
+  fun aViewOnlyVenueIsReadyWithoutAnEvent() {
+    val payload = JSONObject()
+      .put("eventId", "").put("eventName", "").put("venueName", "Shoham Arts").put("lang", "he")
+      .put("mode", "view").put("venueId", "ven_shoham_arts").put("layoutId", "lay_main").put("somethingNew", true)
+    val ready = (parse(wire("ready", payload)) as BridgeMessage.Ready).ready
+    assertEquals(SeatMap3DReady("", "", "Shoham Arts", "he", SeatMap3DMode.VIEW, "ven_shoham_arts", "lay_main"), ready)
+    val booking = JSONObject().put("eventId", "evt_1").put("lang", "en").put("mode", "book").put("venueId", "ven_1").put("layoutId", "lay_1")
+    assertEquals(
+      SeatMap3DReady("evt_1", "", "", "en", SeatMap3DMode.BOOK, "ven_1", "lay_1"),
+      (parse(wire("ready", booking)) as BridgeMessage.Ready).ready,
+    )
   }
 
   @Test

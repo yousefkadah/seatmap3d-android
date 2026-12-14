@@ -4,7 +4,7 @@
 // pass your own values as intent extras:
 //   adb shell am start -n com.seatmap3d.example/.MainActivity \
 //     --es publicKey pk_test_... --es origin https://tickets.example.com --es event show-42 \
-//     --es widgetUrl "" --es checkoutUrl https://api.tickets.example.com/checkout
+//     --es venue ven_shoham_arts --es widgetUrl "" --es checkoutUrl https://api.tickets.example.com/checkout
 package com.seatmap3d.example
 
 import android.os.Bundle
@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.seatmap3d.SeatMap3D
 import com.seatmap3d.SeatMap3DLang
+import com.seatmap3d.SeatMap3DMode
 import com.seatmap3d.SeatMap3DSelection
 import com.seatmap3d.SeatMap3DTheme
 import com.seatmap3d.rememberSeatMap3DController
@@ -59,6 +60,8 @@ data class Config(
    */
   val origin: String = "http://localhost:8080",
   val externalEvent: String = "teddy-football-demo-2027",
+  /** A venue from the SeatMap3D library, shown by the "View only" button. */
+  val venue: String = "ven_shoham_arts",
   /** The emulator reaches your computer at 10.0.2.2. Empty uses the hosted widget. */
   val widgetUrl: String = "http://10.0.2.2:5173/",
   /**
@@ -77,6 +80,7 @@ class MainActivity : ComponentActivity() {
       publicKey = intent.getStringExtra("publicKey") ?: defaults.publicKey,
       origin = intent.getStringExtra("origin") ?: defaults.origin,
       externalEvent = intent.getStringExtra("event") ?: defaults.externalEvent,
+      venue = intent.getStringExtra("venue") ?: defaults.venue,
       widgetUrl = intent.getStringExtra("widgetUrl") ?: defaults.widgetUrl,
       checkoutUrl = intent.getStringExtra("checkoutUrl") ?: defaults.checkoutUrl,
     )
@@ -96,6 +100,8 @@ fun TicketsScreen(config: Config) {
   var notice by remember { mutableStateOf<String?>(null) }
   var langMenu by remember { mutableStateOf(false) }
   var accentMenu by remember { mutableStateOf(false) }
+  // View only: the library venue in 3D, with the view from any seat and no prices or booking.
+  var viewOnly by remember { mutableStateOf(false) }
 
   fun checkout(selection: SeatMap3DSelection) {
     val holdId = selection.holdId ?: return
@@ -125,6 +131,7 @@ fun TicketsScreen(config: Config) {
       TopAppBar(
         title = { Text(eventName) },
         actions = {
+          TextButton(onClick = { viewOnly = !viewOnly }) { Text(if (viewOnly) "Book" else "View only") }
           TextButton(onClick = { theme = if (theme == SeatMap3DTheme.DARK) SeatMap3DTheme.LIGHT else SeatMap3DTheme.DARK }) {
             Text("Theme")
           }
@@ -168,7 +175,10 @@ fun TicketsScreen(config: Config) {
   ) { padding ->
     SeatMap3D(
       publicKey = config.publicKey,
-      externalEvent = config.externalEvent,
+      // Changing the mode or the venue loads the widget again.
+      externalEvent = if (viewOnly) null else config.externalEvent,
+      mode = if (viewOnly) SeatMap3DMode.VIEW else SeatMap3DMode.BOOK,
+      venue = if (viewOnly) config.venue else null,
       origin = config.origin,
       modifier = Modifier.fillMaxSize().padding(padding),
       theme = theme,
@@ -176,7 +186,7 @@ fun TicketsScreen(config: Config) {
       maxSeats = 6,
       widgetUrl = config.widgetUrl.ifEmpty { null },
       controller = seats,
-      onReady = { ready -> eventName = ready.eventName },
+      onReady = { ready -> eventName = ready.eventName.ifEmpty { ready.venueName } },
       onSelectionChange = { selection = it },
       onCheckout = ::checkout,
       onHoldExpired = { notice = "Your seats were released. Please pick them again." },

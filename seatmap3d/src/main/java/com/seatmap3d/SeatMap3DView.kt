@@ -43,8 +43,12 @@ import kotlin.math.roundToInt
  * buyer presses "Continue", [onCheckout] gets the selection: send its `holdId` to your server,
  * which verifies and books the hold with your secret key.
  *
- * - Changing `publicKey`, `event`, `externalEvent`, `origin`, `accent`, `widgetUrl`, `maxSeats` or
- *   `title` in [options] loads the widget again.
+ * With `mode = SeatMap3DMode.VIEW` it only shows the hall, with no booking: visitors look around
+ * and see the view from any seat. Give `event` or `externalEvent` for an event's hall, or `venue`
+ * for a venue from the SeatMap3D library.
+ *
+ * - Changing `publicKey`, `event`, `externalEvent`, `mode`, `venue`, `layout`, `origin`, `accent`,
+ *   `widgetUrl`, `maxSeats` or `title` in [options] loads the widget again.
  * - Changing `lang` or `theme` switches in place.
  * - With a `wrap_content` height it fills the space its parent offers, or is 640dp tall where
  *   the height is unlimited (in a `ScrollView`).
@@ -92,7 +96,10 @@ public class SeatMap3DView @JvmOverloads constructor(
   /** The hold ran out and the seats were released. */
   public var onHoldExpired: (() -> Unit)? = null
 
-  /** Something went wrong. An invalid `origin`, or a missing key or event, is `invalid_options`. */
+  /**
+   * Something went wrong. An invalid `origin`, a missing key or event, or a `venue` without view
+   * mode, is `invalid_options`.
+   */
   public var onError: ((SeatMap3DError) -> Unit)? = null
 
   /**

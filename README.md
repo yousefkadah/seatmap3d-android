@@ -17,7 +17,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-  implementation("com.github.yousefkadah:seatmap3d-android:0.1.0")
+  implementation("com.github.yousefkadah:seatmap3d-android:0.2.0")
 }
 ```
 
@@ -103,7 +103,10 @@ Set `options` again (for example with `options.copy(...)`) to load another event
 | Parameter | |
 | --- | --- |
 | `publicKey` | Required. `pk_live_...` or `pk_test_...`. |
-| `event` / `externalEvent` | One of them is required: the SeatMap3D event id, or your own id for it. |
+| `event` / `externalEvent` | One of them is required: the SeatMap3D event id, or your own id for it. In view mode, `venue` works instead. |
+| `mode` | `SeatMap3DMode.BOOK` (the default) sells seats. `SeatMap3DMode.VIEW` only shows the hall: see [View only](#view-only). |
+| `venue` | View mode without an event: a venue from the SeatMap3D library (`ven_...`, listed on the dashboard's Venues page). Ignored when `event` or `externalEvent` is given. |
+| `layout` | One of the venue's layouts (`lay_...`). Null shows the venue's first layout. |
 | `origin` | Required. A registered origin of your site, `https://host[:port]`. With a `pk_test_` key, `http://localhost:<port>` also works. |
 | `modifier` | Compose only. Size the widget with it. |
 | `lang` | `SeatMap3DLang.HE` `EN` `AR` `RU` `FR` `HI`. Null uses the language set for your site in the dashboard. `lang.isRtl` is true for `HE` and `AR`. |
@@ -113,21 +116,36 @@ Set `options` again (for example with `options.copy(...)`) to load another event
 | `widgetUrl` | Override the hosted widget's URL (staging, local development). |
 | `title` | Accessible name of the widget. |
 | `controller` | A `SeatMap3DController`; in Compose, `rememberSeatMap3DController()`. |
-| `onReady` | `SeatMap3DReady`: `eventId`, `eventName`, `venueName`, `lang`. |
+| `onReady` | `SeatMap3DReady`: `eventId`, `eventName`, `venueName`, `lang`, `mode`, `venueId`, `layoutId`. `eventId` and `eventName` are empty when a venue is shown without an event. |
 | `onSelectionChange` | `SeatMap3DSelection`: `holdId`, `seats`, `total`, `currency`, `expiresAt`, on every change. |
 | `onCheckout` | The same, when the buyer presses *Continue*. Send `holdId` to your server. |
 | `onHoldExpired` | The hold ran out and the seats were released. |
-| `onError` | `SeatMap3DError`: `code`, `message`. An invalid `origin` or a missing key or event is `invalid_options`. |
+| `onError` | `SeatMap3DError`: `code`, `message`. An invalid `origin`, a missing key or event, or a `venue` without `SeatMap3DMode.VIEW` is `invalid_options`. |
 | `onExternalLink` | The buyer tapped a link in the widget (venue sources, map attribution), as a `Uri`. The WebView stays on the seat map. Without a handler the link opens in the browser. |
 
 Prices (`seat.price`, `total`) are `Long` integers in the minor unit of the event's `currency`: agorot for ILS, fils for AED. `expiresAt` is a `java.util.Date` (no `java.time`, which needs API 26). `holdId` is null while nothing is selected. `toJson()` on a selection gives the widget's own JSON.
 
-- Changing `publicKey`, `event`, `externalEvent`, `origin`, `accent`, `widgetUrl`, `maxSeats` or `title` reloads the widget.
+- Changing `publicKey`, `event`, `externalEvent`, `mode`, `venue`, `layout`, `origin`, `accent`, `widgetUrl`, `maxSeats` or `title` reloads the widget.
 - Changing `lang` or `theme` switches in place. Setting `lang` back to null keeps the current language.
 - Callbacks are read from the latest composition, so lambdas that capture state are fine.
 - The widget fills the space it is offered, or is 640dp tall where the height is unlimited (in a `verticalScroll` or a `ScrollView`).
 - The widget takes every gesture that starts on it, so it can rotate and zoom inside a scroll view or a pager.
 - If the WebView's renderer process ends (memory pressure), the view makes a new WebView and loads the widget again with the language and theme it showed.
+
+## View only
+
+To let visitors look around a hall in 3D and see the view from any seat, with no prices, no availability and no booking, pass `mode = SeatMap3DMode.VIEW`. Show an event's hall with `event` or `externalEvent`, or a venue from the library with `venue` (and `layout` for one of its layouts):
+
+```kotlin
+SeatMap3D(
+  publicKey = "pk_live_...",
+  origin = "https://tickets.example.com",
+  mode = SeatMap3DMode.VIEW,
+  venue = "ven_shoham_arts",
+)
+```
+
+Views take the same values in `SeatMap3DOptions`. In view mode the widget holds nothing: `onSelectionChange`, `onCheckout` and `onHoldExpired` never run, and `maxSeats` is ignored. `onReady` and `onError` work as usual. In book mode a `venue` alone is refused with an `invalid_options` error.
 
 ## Controller
 
@@ -158,7 +176,7 @@ Run the widget locally (`npm run dev -w @seatmap3d/widget`) and run the example.
 adb shell am start -n com.seatmap3d.example/.MainActivity --es widgetUrl http://10.0.2.2:5173/
 adb shell am start -n com.seatmap3d.example/.MainActivity \
   --es publicKey pk_test_... --es origin https://tickets.example.com --es event show-42 \
-  --es widgetUrl "" --es checkoutUrl https://api.tickets.example.com/checkout
+  --es venue ven_shoham_arts --es widgetUrl "" --es checkoutUrl https://api.tickets.example.com/checkout
 ```
 
 The emulator reaches your computer at `10.0.2.2`. The `origin` is never contacted, so `localhost` works there.

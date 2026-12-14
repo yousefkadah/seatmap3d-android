@@ -6,14 +6,14 @@ import java.util.Locale
 /**
  * What a [SeatMap3DView] shows. A null value gets the widget's default.
  *
- * - Changing [publicKey], [event], [externalEvent], [origin], [accent], [widgetUrl], [maxSeats] or
- *   [title] loads the widget again.
+ * - Changing [publicKey], [event], [externalEvent], [mode], [venue], [layout], [origin], [accent],
+ *   [widgetUrl], [maxSeats] or [title] loads the widget again.
  * - Changing [lang] or [theme] switches in place.
  */
 public data class SeatMap3DOptions(
   /** Publishable key (`pk_live_...` or `pk_test_...`). */
   public val publicKey: String,
-  /** SeatMap3D event id. Give this or [externalEvent]. */
+  /** SeatMap3D event id. Give this or [externalEvent] (or, in view mode, [venue]). */
   public val event: String? = null,
   /** Your own id for the event (the `external_id` you set when creating it). */
   public val externalEvent: String? = null,
@@ -38,16 +38,32 @@ public data class SeatMap3DOptions(
   public val widgetUrl: String? = null,
   /** Accessible name of the widget. */
   public val title: String? = null,
+  /**
+   * [SeatMap3DMode.BOOK] (the default) sells seats. [SeatMap3DMode.VIEW] only shows the hall:
+   * visitors look around and see the view from any seat, with no prices, availability, holds or
+   * checkout. In view mode the selection, checkout and hold-expired callbacks never run, and
+   * [maxSeats] is ignored.
+   */
+  public val mode: SeatMap3DMode = SeatMap3DMode.BOOK,
+  /**
+   * View mode without an event: a venue from the SeatMap3D library (`ven_...`, listed on the
+   * dashboard's Venues page). Ignored when [event] or [externalEvent] is given.
+   */
+  public val venue: String? = null,
+  /** One of the venue's layouts (`lay_...`). Null shows the venue's first layout. */
+  public val layout: String? = null,
 ) {
   /** Whether going from [old] to these options needs a new page. `lang` and `theme` switch in place. */
   internal fun needsReload(old: SeatMap3DOptions): Boolean =
     publicKey != old.publicKey || event != old.event || externalEvent != old.externalEvent ||
+      mode != old.mode || venue != old.venue || layout != old.layout ||
       origin != old.origin || widgetUrl != old.widgetUrl || maxSeats != old.maxSeats || title != old.title ||
       accent?.let(AccentColor::hex) != old.accent?.let(AccentColor::hex)
 
   /**
    * The normalized origin the host page runs at, or the `invalid_options` error the widget
-   * reports for these options: an origin that isn't one, no key, or no event.
+   * reports for these options: an origin that isn't one, no key, or no event (in view mode, no
+   * event and no venue).
    */
   internal fun validate(): Validation {
     val normalized = HostPage.normalizeOrigin(origin)
@@ -62,8 +78,20 @@ public data class SeatMap3DOptions(
     if (publicKey.isEmpty()) {
       return Validation.Invalid(SeatMap3DError(SeatMap3DError.INVALID_OPTIONS, "SeatMap3D: publicKey is required"))
     }
-    if (event.isNullOrEmpty() && externalEvent.isNullOrEmpty()) {
-      return Validation.Invalid(SeatMap3DError(SeatMap3DError.INVALID_OPTIONS, "SeatMap3D: give event or externalEvent"))
+    val hasEvent = !event.isNullOrEmpty() || !externalEvent.isNullOrEmpty()
+    val hasVenue = !venue.isNullOrEmpty()
+    if (mode == SeatMap3DMode.VIEW && !hasEvent && !hasVenue) {
+      return Validation.Invalid(
+        SeatMap3DError(SeatMap3DError.INVALID_OPTIONS, "SeatMap3D: give event, externalEvent or venue"),
+      )
+    }
+    if (mode == SeatMap3DMode.BOOK && !hasEvent) {
+      val message = if (hasVenue) {
+        "SeatMap3D: a venue alone can only be shown in view mode (mode: 'view'); to sell seats give event or externalEvent"
+      } else {
+        "SeatMap3D: give event or externalEvent"
+      }
+      return Validation.Invalid(SeatMap3DError(SeatMap3DError.INVALID_OPTIONS, message))
     }
     return Validation.Valid(normalized)
   }

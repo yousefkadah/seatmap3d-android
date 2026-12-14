@@ -66,6 +66,71 @@ class HostPageTest {
   }
 
   @Test
+  fun modeVenueAndLayoutGoToRenderOnlyWhenSet() {
+    assertEquals(
+      mapOf("publicKey" to "pk", "externalEvent" to "x"),
+      HostPage.renderConfig(
+        SeatMap3DOptions(publicKey = "pk", externalEvent = "x", mode = SeatMap3DMode.BOOK, venue = "", layout = "", origin = ORIGIN),
+      ),
+    )
+    assertEquals(
+      mapOf("publicKey" to "pk", "externalEvent" to "x", "mode" to "view"),
+      HostPage.renderConfig(SeatMap3DOptions(publicKey = "pk", externalEvent = "x", mode = SeatMap3DMode.VIEW, origin = ORIGIN)),
+    )
+    val venue = SeatMap3DOptions(
+      publicKey = "pk", mode = SeatMap3DMode.VIEW, venue = "ven_shoham_arts", layout = "lay_main", origin = ORIGIN, maxSeats = 4,
+    )
+    assertEquals(
+      mapOf("publicKey" to "pk", "mode" to "view", "venue" to "ven_shoham_arts", "layout" to "lay_main", "maxSeats" to 4),
+      HostPage.renderConfig(venue),
+    )
+    val config = scriptsOf(HostPage.html(venue.copy(widgetUrl = WIDGET), "t"))[1]
+    assertTrue(
+      config,
+      config.contains(
+        "var config = {\"publicKey\":\"pk\",\"mode\":\"view\",\"venue\":\"ven_shoham_arts\",\"layout\":\"lay_main\"," +
+          "\"maxSeats\":4,\"widgetUrl\":\"https://widget.test/\"};",
+      ),
+    )
+    val bridge = scriptsOf(HostPage.html(options, "t"))[1]
+    for (key in listOf("mode", "venue", "layout")) assertFalse(key, bridge.contains("\"$key\""))
+  }
+
+  @Test
+  fun viewModeAcceptsAVenueAndBookModeRefusesOne() {
+    val venue = SeatMap3DOptions(publicKey = "pk", mode = SeatMap3DMode.VIEW, venue = "ven_shoham_arts", origin = ORIGIN)
+    assertEquals(SeatMap3DOptions.Validation.Valid(ORIGIN), venue.validate())
+    assertEquals(SeatMap3DOptions.Validation.Valid(ORIGIN), options.copy(mode = SeatMap3DMode.VIEW).validate())
+    assertEquals(
+      SeatMap3DOptions.Validation.Invalid(
+        SeatMap3DError(
+          "invalid_options",
+          "SeatMap3D: a venue alone can only be shown in view mode (mode: 'view'); to sell seats give event or externalEvent",
+        ),
+      ),
+      venue.copy(mode = SeatMap3DMode.BOOK).validate(),
+    )
+    assertEquals(
+      SeatMap3DOptions.Validation.Invalid(SeatMap3DError("invalid_options", "SeatMap3D: give event, externalEvent or venue")),
+      venue.copy(venue = "").validate(),
+    )
+    // The embed script makes the same checks, with the same messages.
+    assertTrue(EMBED_SCRIPT.contains("SeatMap3D: give event, externalEvent or venue"))
+    assertTrue(
+      EMBED_SCRIPT.contains("a venue alone can only be shown in view mode (mode: 'view'); to sell seats give event or externalEvent"),
+    )
+  }
+
+  @Test
+  fun twoModes() {
+    assertEquals(listOf("book", "view"), SeatMap3DMode.entries.map { it.code })
+    assertEquals(SeatMap3DMode.VIEW, SeatMap3DMode.fromCode("view"))
+    assertEquals(SeatMap3DMode.BOOK, SeatMap3DMode.fromCode("book"))
+    assertEquals(SeatMap3DMode.BOOK, SeatMap3DMode.fromCode(null))
+    assertEquals(SeatMap3DMode.BOOK, SeatMap3DMode.fromCode("other"))
+  }
+
+  @Test
   fun noLangIsPassedWhenNoneIsGivenSoTheDashboardLanguageApplies() {
     assertFalse(scriptsOf(HostPage.html(options, "t"))[1].contains("\"lang\""))
     assertTrue(scriptsOf(HostPage.html(options.copy(lang = SeatMap3DLang.FR), "t"))[1].contains("\"lang\":\"fr\""))
@@ -149,6 +214,9 @@ class HostPageTest {
       options.copy(publicKey = "pk_test_2"),
       options.copy(event = "evt_2"),
       options.copy(externalEvent = "show-2"),
+      options.copy(mode = SeatMap3DMode.VIEW),
+      options.copy(venue = "ven_shoham_arts"),
+      options.copy(layout = "lay_main"),
       options.copy(origin = "https://other.example.com"),
       options.copy(accent = 0xFFFF0000.toInt()),
       options.copy(maxSeats = 2),

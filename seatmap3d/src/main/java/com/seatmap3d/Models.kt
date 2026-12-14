@@ -39,6 +39,28 @@ public enum class SeatMap3DTheme(public val code: String) {
   DARK("dark"),
 }
 
+/** What the widget is for. */
+public enum class SeatMap3DMode(
+  /** The code the widget uses: `book` or `view`. */
+  public val code: String,
+) {
+  /** The default: buyers pick seats, the widget holds them and hands the hold to your checkout. */
+  BOOK("book"),
+
+  /**
+   * Visitors look around the hall and see the view from any seat, with no prices, no availability
+   * and no booking. The widget holds nothing, so the selection, checkout and hold-expired
+   * callbacks never run.
+   */
+  VIEW("view");
+
+  public companion object {
+    /** The mode for [code]; [BOOK] for anything else, such as a widget that does not report one. */
+    @JvmStatic
+    public fun fromCode(code: String?): SeatMap3DMode = if (code == VIEW.code) VIEW else BOOK
+  }
+}
+
 /** A seat in the buyer's selection. */
 public data class SeatMap3DSeat(
   public val id: String,
@@ -131,13 +153,21 @@ public data class SeatMap3DSelection(
   }
 }
 
-/** The widget loaded the event. */
+/** The widget loaded the event, or in view mode the venue. */
 public data class SeatMap3DReady(
+  /** The event's id; empty in view mode when a venue is shown without an event. */
   public val eventId: String,
+  /** The event's name; empty in view mode when a venue is shown without an event. */
   public val eventName: String,
   public val venueName: String,
   /** The language the widget shows, as its code. */
   public val langCode: String,
+  /** The mode the widget runs in, as the app asked. */
+  public val mode: SeatMap3DMode = SeatMap3DMode.BOOK,
+  /** The venue shown (`ven_...`). */
+  public val venueId: String = "",
+  /** The venue's layout shown (`lay_...`). */
+  public val layoutId: String = "",
 ) {
   /** The language the widget shows, or null for a code this version doesn't know. */
   public val lang: SeatMap3DLang? get() = SeatMap3DLang.fromCode(langCode)
@@ -150,12 +180,18 @@ public data class SeatMap3DReady(
         eventName = json.str("eventName"),
         venueName = json.str("venueName"),
         langCode = json.str("lang"),
+        mode = SeatMap3DMode.fromCode(json.nonEmptyString("mode")),
+        venueId = json.str("venueId"),
+        layoutId = json.str("layoutId"),
       )
     }
   }
 }
 
-/** Something went wrong, such as `invalid_options` (no key, no event, or a bad origin). */
+/**
+ * Something went wrong, such as `invalid_options` (no key, no event, a venue without view mode, or
+ * a bad origin).
+ */
 public data class SeatMap3DError(val code: String, val message: String) {
   public companion object {
     /** The code for options the SDK cannot load: no key, no event, or an origin that isn't one. */

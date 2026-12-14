@@ -110,6 +110,10 @@ internal object HostPage {
     put("publicKey", options.publicKey)
     options.event?.takeIf { it.isNotEmpty() }?.let { put("event", it) }
     options.externalEvent?.takeIf { it.isNotEmpty() }?.let { put("externalEvent", it) }
+    // `book` is render()'s default.
+    if (options.mode == SeatMap3DMode.VIEW) put("mode", options.mode.code)
+    options.venue?.takeIf { it.isNotEmpty() }?.let { put("venue", it) }
+    options.layout?.takeIf { it.isNotEmpty() }?.let { put("layout", it) }
     options.lang?.let { put("lang", it.code) }
     options.theme?.let { put("theme", it.code) }
     options.accent?.let { put("accent", AccentColor.hex(it)) }
