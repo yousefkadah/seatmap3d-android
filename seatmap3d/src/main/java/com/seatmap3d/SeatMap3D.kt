@@ -59,6 +59,7 @@ import androidx.compose.ui.viewinterop.AndroidView
  * @param onHoldExpired The hold ran out and the seats were released.
  * @param onError Something went wrong. An invalid [origin], a missing key or event, or a [venue]
  *   without [SeatMap3DMode.VIEW], is `invalid_options`.
+ * @param onSeatView View mode: a visitor opened the view from a seat. Never runs in book mode.
  * @param onExternalLink The buyer tapped a link in the widget. The WebView stays on the seat map.
  *   Without a handler the link opens in the browser.
  */
@@ -84,6 +85,7 @@ public fun SeatMap3D(
   onCheckout: ((SeatMap3DSelection) -> Unit)? = null,
   onHoldExpired: (() -> Unit)? = null,
   onError: ((SeatMap3DError) -> Unit)? = null,
+  onSeatView: ((SeatMap3DViewedSeat) -> Unit)? = null,
   onExternalLink: ((Uri) -> Unit)? = null,
 ) {
   val options = SeatMap3DOptions(
@@ -112,6 +114,7 @@ public fun SeatMap3D(
       view.onCheckout = onCheckout
       view.onHoldExpired = onHoldExpired
       view.onError = onError
+      view.onSeatView = onSeatView
       view.onExternalLink = onExternalLink
       if (view.controller !== controller) view.controller = controller
       if (view.options != options) view.options = options

@@ -40,6 +40,7 @@ import com.seatmap3d.SeatMap3DLang
 import com.seatmap3d.SeatMap3DMode
 import com.seatmap3d.SeatMap3DSelection
 import com.seatmap3d.SeatMap3DTheme
+import com.seatmap3d.SeatMap3DViewedSeat
 import com.seatmap3d.rememberSeatMap3DController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -102,6 +103,8 @@ fun TicketsScreen(config: Config) {
   var accentMenu by remember { mutableStateOf(false) }
   // View only: the library venue in 3D, with the view from any seat and no prices or booking.
   var viewOnly by remember { mutableStateOf(false) }
+  // View only: the seat whose view is showing.
+  var viewed by remember { mutableStateOf<SeatMap3DViewedSeat?>(null) }
 
   fun checkout(selection: SeatMap3DSelection) {
     val holdId = selection.holdId ?: return
@@ -131,7 +134,7 @@ fun TicketsScreen(config: Config) {
       TopAppBar(
         title = { Text(eventName) },
         actions = {
-          TextButton(onClick = { viewOnly = !viewOnly }) { Text(if (viewOnly) "Book" else "View only") }
+          TextButton(onClick = { viewOnly = !viewOnly; viewed = null }) { Text(if (viewOnly) "Book" else "View only") }
           TextButton(onClick = { theme = if (theme == SeatMap3DTheme.DARK) SeatMap3DTheme.LIGHT else SeatMap3DTheme.DARK }) {
             Text("Theme")
           }
@@ -159,9 +162,14 @@ fun TicketsScreen(config: Config) {
         Row(Modifier.padding(horizontal = 16.dp)) {
           Column(Modifier.weight(1f)) {
             val current = selection
+            val seat = viewed
             Text(
-              if (current == null || current.isEmpty) "Pick your seats"
-              else "${current.seats.size} seats · ${formatPrice(current.total, current.currency)}",
+              when {
+                viewOnly && seat == null -> "Pick a seat to see its view"
+                viewOnly && seat != null -> "${seat.sectionLabel}, row ${seat.rowLabel}, seat ${seat.seatLabel}"
+                current == null || current.isEmpty -> "Pick your seats"
+                else -> "${current.seats.size} seats · ${formatPrice(current.total, current.currency)}"
+              },
               style = MaterialTheme.typography.titleMedium,
             )
             current?.expiresAt?.let {
@@ -191,6 +199,7 @@ fun TicketsScreen(config: Config) {
       onCheckout = ::checkout,
       onHoldExpired = { notice = "Your seats were released. Please pick them again." },
       onError = { error -> notice = "${error.code}: ${error.message}" },
+      onSeatView = { viewed = it },
       // onExternalLink: leave it out and links open in the browser.
     )
   }

@@ -165,6 +165,28 @@ class BridgeTest {
   }
 
   @Test
+  fun aViewedSeatCarriesItsPrintedLabels() {
+    val payload = JSONObject()
+      .put("id", "hall-3-א")
+      .put("section", "hall")
+      .put("sectionLabel", "Hall")
+      .put("row", 3)
+      .put("number", 1)
+      .put("rowLabel", "ג")
+      .put("seatLabel", "א")
+    val viewed = (parse(wire("seatView", JSONObject(payload.toString()).put("somethingNew", true))) as BridgeMessage.SeatView).seat
+    assertEquals(SeatMap3DViewedSeat("hall-3-א", "hall", "Hall", 3, 1, "ג", "א"), viewed)
+    assertJsonEquals(payload, viewed.toJson())
+
+    // Labels fall back to the numbers, and the section's label to its id.
+    val plain = JSONObject().put("id", "B-12-7").put("section", "B").put("row", 12).put("number", 7)
+    assertEquals(
+      BridgeMessage.SeatView(SeatMap3DViewedSeat("B-12-7", "B", "B", 12, 7, "12", "7")),
+      parse(wire("seatView", plain)),
+    )
+  }
+
+  @Test
   fun anythingElseIsIgnored() {
     for (raw in listOf(
       "not json",
@@ -178,6 +200,8 @@ class BridgeTest {
       wire("checkout"),
       wire("ready", "he"),
       wire("error"),
+      wire("seatView"),
+      wire("seatView", JSONObject().put("row", 1).put("number", 1)),
     )) {
       assertNull(raw, parse(raw))
     }

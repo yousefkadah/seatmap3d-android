@@ -40,7 +40,7 @@ class HostPageTest {
     assertTrue(bridge.contains("window.SeatMap3DHost = {"))
     assertTrue(bridge.contains("post('hostReady', null)"))
     assertTrue(bridge.contains("code: 'invalid_options'"))
-    for (callback in listOf("onReady", "onSelectionChange", "onCheckout", "onHoldExpired", "onError")) {
+    for (callback in listOf("onReady", "onSelectionChange", "onCheckout", "onHoldExpired", "onError", "onSeatView")) {
       assertTrue(callback, bridge.contains("$callback: function"))
     }
   }

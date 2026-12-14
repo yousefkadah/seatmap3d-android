@@ -61,6 +61,45 @@ public enum class SeatMap3DMode(
   }
 }
 
+/** View mode: the seat whose view a visitor opened. Nothing is held or booked. */
+public data class SeatMap3DViewedSeat(
+  public val id: String,
+  public val section: String,
+  public val sectionLabel: String,
+  public val row: Int,
+  public val number: Int,
+  /** The row as the venue's chart prints it (`12`, or `א` for a lettered row). */
+  public val rowLabel: String,
+  /** The seat as printed (`7`, or `A1` for a named seat or wheelchair place). */
+  public val seatLabel: String,
+) {
+  public fun toJson(): JSONObject = JSONObject()
+    .put("id", id)
+    .put("section", section)
+    .put("sectionLabel", sectionLabel)
+    .put("row", row)
+    .put("number", number)
+    .put("rowLabel", rowLabel)
+    .put("seatLabel", seatLabel)
+
+  internal companion object {
+    /** Reads a viewed seat from the widget, or returns null if it has no id. */
+    fun fromJson(json: Any?): SeatMap3DViewedSeat? {
+      if (json !is JSONObject) return null
+      val id = json.opt("id") as? String ?: return null
+      return SeatMap3DViewedSeat(
+        id = id,
+        section = json.str("section"),
+        sectionLabel = json.str("sectionLabel", json.str("section")),
+        row = json.long("row").toInt(),
+        number = json.long("number").toInt(),
+        rowLabel = json.str("rowLabel", json.str("row")),
+        seatLabel = json.str("seatLabel", json.str("number")),
+      )
+    }
+  }
+}
+
 /** A seat in the buyer's selection. */
 public data class SeatMap3DSeat(
   public val id: String,

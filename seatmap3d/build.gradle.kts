@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.seatmap3d"
-version = "0.2.0"
+version = "0.3.0"
 
 android {
   namespace = "com.seatmap3d"

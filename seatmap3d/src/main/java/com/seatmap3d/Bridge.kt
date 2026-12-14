@@ -16,6 +16,8 @@ internal sealed interface BridgeMessage {
   data class Checkout(val selection: SeatMap3DSelection) : BridgeMessage
   data object HoldExpired : BridgeMessage
   data class Error(val error: SeatMap3DError) : BridgeMessage
+  /** View mode: a visitor opened the view from a seat. */
+  data class SeatView(val seat: SeatMap3DViewedSeat) : BridgeMessage
 
   companion object {
     /**
@@ -40,6 +42,7 @@ internal sealed interface BridgeMessage {
         "selectionChanged" -> SeatMap3DSelection.fromJson(payload)?.let(::SelectionChanged)
         "checkout" -> SeatMap3DSelection.fromJson(payload)?.let(::Checkout)
         "error" -> SeatMap3DError.fromJson(payload)?.let(::Error)
+        "seatView" -> SeatMap3DViewedSeat.fromJson(payload)?.let(::SeatView)
         else -> null
       }
     }

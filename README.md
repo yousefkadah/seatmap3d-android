@@ -17,7 +17,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-  implementation("com.github.yousefkadah:seatmap3d-android:0.2.0")
+  implementation("com.github.yousefkadah:seatmap3d-android:0.3.0")
 }
 ```
 
@@ -122,6 +122,7 @@ Set `options` again (for example with `options.copy(...)`) to load another event
 | `onHoldExpired` | The hold ran out and the seats were released. |
 | `onError` | `SeatMap3DError`: `code`, `message`. An invalid `origin`, a missing key or event, or a `venue` without `SeatMap3DMode.VIEW` is `invalid_options`. |
 | `onExternalLink` | The buyer tapped a link in the widget (venue sources, map attribution), as a `Uri`. The WebView stays on the seat map. Without a handler the link opens in the browser. |
+| `onSeatView` | View mode only. `SeatMap3DViewedSeat`: `id`, `section`, `sectionLabel`, `row`, `number`, `rowLabel`, `seatLabel`, when a visitor opens the view from a seat. |
 
 Prices (`seat.price`, `total`) are `Long` integers in the minor unit of the event's `currency`: agorot for ILS, fils for AED. `expiresAt` is a `java.util.Date` (no `java.time`, which needs API 26). `holdId` is null while nothing is selected. `toJson()` on a selection gives the widget's own JSON.
 
@@ -142,10 +143,11 @@ SeatMap3D(
   origin = "https://tickets.example.com",
   mode = SeatMap3DMode.VIEW,
   venue = "ven_shoham_arts",
+  onSeatView = { seat -> Log.d("Hall", "${seat.sectionLabel}, row ${seat.rowLabel}, seat ${seat.seatLabel}") },
 )
 ```
 
-Views take the same values in `SeatMap3DOptions`. In view mode the widget holds nothing: `onSelectionChange`, `onCheckout` and `onHoldExpired` never run, and `maxSeats` is ignored. `onReady` and `onError` work as usual. In book mode a `venue` alone is refused with an `invalid_options` error.
+Views take the same values in `SeatMap3DOptions`, and `SeatMap3DView.onSeatView` the callback. In view mode the widget holds nothing: `onSelectionChange`, `onCheckout` and `onHoldExpired` never run, and `maxSeats` is ignored. `onSeatView` runs each time a visitor opens the view from a seat, from the list, the row strip or the 3D map; `rowLabel` and `seatLabel` are as the venue's chart prints them (`12` or `א`, `7` or `A1`). `onReady` and `onError` work as usual. In book mode a `venue` alone is refused with an `invalid_options` error.
 
 ## Controller
 

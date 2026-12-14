@@ -108,6 +108,12 @@ public class SeatMap3DView @JvmOverloads constructor(
    */
   public var onExternalLink: ((Uri) -> Unit)? = null
 
+  /**
+   * View mode: a visitor opened the view from a seat (from the list, the row strip or the 3D map).
+   * Never runs in book mode.
+   */
+  public var onSeatView: ((SeatMap3DViewedSeat) -> Unit)? = null
+
   private var webView: WebView? = null
   private val ownController = SeatMap3DController()
   private val activeController: SeatMap3DController get() = controller ?: ownController
@@ -262,6 +268,7 @@ public class SeatMap3DView @JvmOverloads constructor(
       is BridgeMessage.Checkout -> onCheckout?.invoke(message.selection)
       BridgeMessage.HoldExpired -> onHoldExpired?.invoke()
       is BridgeMessage.Error -> onError?.invoke(message.error)
+      is BridgeMessage.SeatView -> onSeatView?.invoke(message.seat)
     }
   }
 
