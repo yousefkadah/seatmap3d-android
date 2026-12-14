@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: lets the example load a widget from http://10.0.2.2 (your computer, from
+     the emulator). Keep it out of release builds; the hosted widget is https. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:usesCleartextTraffic="true" />
+</manifest>

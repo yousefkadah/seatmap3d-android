@@ -1,0 +1,10 @@
+# Gradle and Android Studio build output
+.gradle/
+build/
+.kotlin/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
