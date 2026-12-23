@@ -1,3 +1,6 @@
+> **This package is now Seat3DMap.** Use [seat3dmap-android](https://github.com/yousefkadah/seat3dmap-android).
+> This repository is no longer updated, and its versions don't work with today's widget.
+
 # SeatMap3D for Android
 
 The SeatMap3D 3D "view from your seat" picker for Android apps, in Jetpack Compose or with views, on `WebView`. Android 7.0 (API 24) and later.
